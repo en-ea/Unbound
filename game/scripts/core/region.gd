@@ -60,7 +60,7 @@ func travel(to: String, arrive_at: Vector2) -> void:
 		return
 	if to == "sea":
 		voyage_to = "highlands" if current in SECOND_LAND else "sands"
-	if SaveGame.save_game()!=OK: # studio: park captured memories/load location before locking or disposing bodies
+	if current != "sea" and SaveGame.save_game()!=OK: # (nothing to save at sea: it saved on leaving port) studio: park captured memories/load location before locking or disposing bodies
 		return
 	_busy = true
 	Controls.locked = true
