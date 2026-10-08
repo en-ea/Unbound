@@ -15,8 +15,8 @@ const GATES := {
 	"forest": [{"to": "meadow", "at": Vector2(2.0, -93.5), "arrive": Vector2(1.5, 86.0), "radius": 3.0},
 		{"to": "highlands", "at": Vector2(18.0, 93.5), "arrive": Vector2(16.0, -86.0), "radius": 3.0}],
 	"highlands": [{"to": "forest", "at": Vector2(16.5, -93.5), "arrive": Vector2(18.5, 86.0), "radius": 3.0},
-		{"to": "sea", "at": Vector2(40.0, 93.5), "arrive": Vector2.INF, "radius": 3.0}],
-	"sands": [{"to": "sea", "at": Vector2(12.0, 87.0), "arrive": Vector2.INF, "radius": 2.6}],
+		{"to": "sea", "at": Vector2(40.0, 93.5), "arrive": Vector2.ZERO, "radius": 3.0}],
+	"sands": [{"to": "sea", "at": Vector2(12.0, 87.0), "arrive": Vector2.ZERO, "radius": 2.6}],
 }
 ## Where the voyage puts you ashore.
 const HARBOURS := {"sands": Vector2(12.0, 63.0), "highlands": Vector2(40.0, 86.0)}
