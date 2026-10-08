@@ -203,6 +203,9 @@ func _cheat_page() -> void:
 			var gate: Dictionary = Region.GATES[Region.current][0]
 			_close()
 			Region.travel(gate["to"], gate["arrive"])],
+		["To the Sunreach harbour", func() -> void:     # just short of the Highlands' harbour gate (the voyage)
+			_close()
+			Region.travel("highlands", Region.HARBOURS["highlands"])],
 	])
 	_section("Items")
 	_grid([
