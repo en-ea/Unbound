@@ -18,9 +18,9 @@ const THINGS := [
 	["flower_bed", Vector2(8.0, 10.8), Vector2(-1.0, 18.0), Vector3(1.8, 0.8, 0.8)],
 	["flower_bed", Vector2(-3.2, 26.2), Vector2(-1.0, 18.0), Vector3(1.8, 0.8, 0.8)],
 ]
-const LAMPS := [Vector2(3.5, 22.2), Vector2(-1.9, 24.6), Vector2(-7.8, 13.6), Vector2(5.9, 10.9), Vector2(1.6, 10.0), Vector2(-9.6, 19.6)]
+const LAMPS := [Vector2(4.8, 20.9), Vector2(-6.3, 21.8), Vector2(-7.8, 13.6), Vector2(5.9, 10.9), Vector2(1.6, 10.0), Vector2(-9.6, 19.6)]
 const FENCES := [[Vector2(-1.1, 28.4), Vector2(-0.3, 32.3)], [Vector2(5.6, 31.0), Vector2(5.4, 34.8)], [Vector2(2.3, 8.4), Vector2(4.0, 5.0)]]
-const FLAGS := [[0, 1], [2, 4], [4, 3], [2, 5]]           # strings of flags between lamps
+const FLAGS := [[1, 5], [2, 4], [4, 3], [2, 5]]           # strings of flags between lamps
 const FLAG_COLORS := [Color(0.85, 0.24, 0.24), Color(0.98, 0.76, 0.26), Color(0.27, 0.53, 0.8), Color(0.97, 0.93, 0.82), Color(0.36, 0.62, 0.36)]
 ## Chimney tops, in each house's own space (make_buildings.py: x, height, -y).
 const CHIMNEYS := {"house_cottage": Vector3(1.2, 6.2, -0.7), "house_cabin": Vector3(2.55, 4.8, -0.4), "house_round": Vector3(1.35, 5.9, -0.72),
@@ -113,7 +113,7 @@ func _bunting(a: Vector3, b: Vector3) -> void:
 	var last := a
 	for i in range(1, n + 1):
 		var t := float(i) / n
-		var p := a.lerp(b, t) - Vector3(0, 4.0 * t * (1.0 - t) * a.distance_to(b) * 0.09, 0)
+		var p := a.lerp(b, t) - Vector3(0, 4.0 * t * (1.0 - t) * a.distance_to(b) * 0.055, 0)
 		st.set_color(Color(0.3, 0.22, 0.16))
 		for v: Vector3 in [last, p, p - Vector3(0, 0.025, 0), last, p - Vector3(0, 0.025, 0), last - Vector3(0, 0.025, 0)]:
 			st.add_vertex(v)
