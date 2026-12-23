@@ -167,7 +167,7 @@ func _flame_dash(aim: Dictionary = {}) -> void: # studio: optional captured aim
 		if Classes.has_talent("flashpoint"):               # the dash ends in a burst
 			FireFX.blast(root, end, FLASHPOINT_RADIUS)
 			_play("burst", 1.1, -2.0)
-			for e in get_tree().get_nodes_in_group("enemy"):
+			for e in Foes.all(get_tree()):
 				if e.is_alive() and (e as Node3D).global_position.distance_to(end) < FLASHPOINT_RADIUS:
 					e.take_hit(end, Gear.hit_damage(DASH_POWER)[0], 2.0)
 					FireFX.ignite(e, 3.0)
@@ -176,7 +176,7 @@ func _flame_dash(aim: Dictionary = {}) -> void: # studio: optional captured aim
 
 ## Everyone within reach of this stretch of the dash is cut by the fire, once each.
 func _dash_through(from: Vector3, to: Vector3, dir: Vector3, struck: Array[Node]) -> void:
-	for e in get_tree().get_nodes_in_group("enemy"):
+	for e in Foes.all(get_tree()):
 		if e.get_meta("crowd_ignore",false) or e in struck: continue # studio: accepted village route once
 		if not e.is_alive() or _dist_to_segment((e as Node3D).global_position, from, to) >= DASH_WIDTH:
 			continue
@@ -216,7 +216,7 @@ func _meteor(aim: Dictionary = {}) -> void: # studio: optional captured aim
 	if Classes.has_talent("twin_stars"):          # a second, smaller star on another enemy
 		var second: Node3D = null
 		var best := METEOR_REACH
-		for e in get_tree().get_nodes_in_group("enemy"):
+		for e in Foes.all(get_tree()):
 			var d: float = (e as Node3D).global_position.distance_to(player.global_position)
 			if e != foe and e.is_alive() and d < best:
 				best = d
@@ -318,7 +318,7 @@ func _meteor_lands(at: Vector3, power := 1.0, contact_key := "") -> void: # stud
 	get_tree().call_group("camera_rig", "shake", 0.5 * near)
 	get_tree().call_group("camera_rig", "punch", Vector3.DOWN, 0.5 * near)
 	var hit := false
-	for e in get_tree().get_nodes_in_group("enemy"):
+	for e in Foes.all(get_tree()):
 		if e.get_meta("crowd_ignore",false):continue # studio: proposal - villager markers use checked fire contact once below.
 		if not e.is_alive():
 			continue
@@ -361,7 +361,7 @@ func _cinderburst(aim: Dictionary = {}) -> void: # studio: optional captured aim
 	get_tree().call_group("camera_rig", "punch", Vector3.DOWN, 0.25)
 	preload("res://scripts/studio/village/contact.gd").area(get_tree(),player,here,radius,str(aim.get("press_id","burst:%d" % Time.get_ticks_usec())),650) # studio: Burst direct heat, no human spread route yet
 	var popping: Array[Node3D] = []
-	for e in get_tree().get_nodes_in_group("enemy"):
+	for e in Foes.all(get_tree()):
 		if e.get_meta("crowd_ignore",false): continue # studio: human heat belongs to accepted facts
 		var n := e as Node3D
 		if not e.is_alive() or n.global_position.distance_to(here) > radius:
@@ -415,7 +415,7 @@ func _pop(e: Node3D, heals: bool, power: float) -> void:
 		FloatText.spawn(get_tree(), at + Vector3(0, 1.8, 0), str(dmg) + "!", Color(1.0, 0.45, 0.15), power >= 1.0)
 	var chain := power >= 1.0 and Classes.has_talent("chain_reaction")
 	var wave := 0
-	for other in get_tree().get_nodes_in_group("enemy"):
+	for other in Foes.all(get_tree()):
 		if other != e and other.is_alive() and (other as Node3D).global_position.distance_to(at) < POP_SPREAD:
 			if chain and other.get_node_or_null("Burning") == null:
 				wave += 1

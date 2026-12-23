@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 			_face()
 	var from := global_position
 	global_position += _dir * SPEED * delta
-	for e in get_tree().get_nodes_in_group("enemy"):
+	for e in Foes.all(get_tree()):
 		if _hit.has(e) or not e.is_alive() or (e.has_method("is_evading") and e.is_evading()):
 			continue
 		var c: Vector3 = (e as Node3D).global_position + Vector3(0, 0.7, 0)

@@ -237,7 +237,7 @@ func switch() -> void:
 func _burst(at: Vector3, radius: float) -> void:
 	ShadowFX.burst(player.get_parent(), at, radius)
 	var power := SWITCH_POWER * (2.0 if Classes.has_talent("nightfall") else 1.0)
-	for e in get_tree().get_nodes_in_group("enemy"):
+	for e in Foes.all(get_tree()):
 		if e.is_alive() and (e as Node3D).global_position.distance_to(at) < radius:
 			e.take_hit(at, Gear.hit_damage(power)[0], 1.8)
 	_play("burst", 0.8, -3.0)

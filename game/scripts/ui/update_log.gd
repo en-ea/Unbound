@@ -5,6 +5,14 @@ extends Control
 ## every published update.
 
 const ENTRIES := [
+	{"when": "23 Dec (evening)", "title": "A new character style, a better run, and a way home", "lines": [
+		"Your look: tap New style at the top of the character screen. A new face, ten hairstyles, seven outfits, hats",
+		"that fit, masks, scarves, capes and matching colours, all as pictures. The old one is untouched under Classic.",
+		"Walking and running: a proper forward lean, longer strides, and the body tips into turns and stops.",
+		"Settings > Game > Main village takes you home from anywhere (it's in the test menu too).",
+		"The test menu opens without a code again, and Fresh village is back.",
+		"The people of Sunreach and Fernhollow can be hurt, by your sword and by your powers.",
+	]},
 	{"when": "23 Dec (later)", "title": "Real fire, a new thumb dial and proper settings", "lines": [
 		"Pyromancer: Flame Dash tears a wake of fire open behind you and hits each enemy as you go through it.",
 		"Meteor burns a rune into the ground, then a flaming rock crashes down in a huge fireball that scorches the land.",

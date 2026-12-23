@@ -3,6 +3,7 @@ extends CanvasLayer
 ## buttons, Bag and Menu icons, pickup feed, stats), and the Bag / Menu / Settings / Look screens.
 
 const LOOK_PICKER := preload("res://scripts/ui/look_picker.gd")
+const SIGNATURE_PICKER := preload("res://scripts/ui/signature_picker.gd")
 const INVENTORY_PANEL := preload("res://scripts/ui/inventory_panel.gd")
 const PICKUP_FEED := preload("res://scripts/ui/pickup_feed.gd")
 const TITLE_SCREEN := preload("res://scripts/ui/title_screen.gd")
@@ -596,11 +597,13 @@ func open_look_picker() -> void:
 	_set_play_ui(false)
 	if _title:
 		_title.visible = false
+	_tracker.modulate.a = 0.0             # the quest card would sit on the character's face
 	var picker := Control.new()
-	picker.set_script(LOOK_PICKER)
+	picker.set_script(SIGNATURE_PICKER if character.hero_look.style == "signature" else LOOK_PICKER)
 	add_child(picker)
 	picker.open(character, camera_rig)
 	picker.closed.connect(_back_from_screen)
+	picker.swapped.connect(open_look_picker)
 
 
 ## Opens a panel over the game (controls locked until it closes).
@@ -620,6 +623,7 @@ func _modal(script: Script, props := {}) -> Control:
 
 
 func _back_from_screen() -> void:
+	_tracker.modulate.a = 1.0
 	if _title:
 		_title.visible = true
 		Controls.locked = true

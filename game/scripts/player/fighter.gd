@@ -495,7 +495,13 @@ func _strike_people(heavy: bool) -> bool:
 		var to := n.global_position - player.global_position
 		to.y = 0.0
 		if n.is_visible_in_tree() and to.length() < REACH + 0.6 and (to.length() < 0.6 or facing.dot(to.normalized()) > 0.3):
-			n.struck(player.global_position, heavy)
+			if n.is_alive():
+				var hit := Gear.hit_damage(Balance.HEAVY_DAMAGE if heavy else 1.0)
+				n.take_hit(player.global_position, hit[0], 2.0 if heavy else 1.0)
+				_hit_feedback(n, hit[0], hit[1])
+				_impact_fx(n, _flat_to(n), 1.6 if heavy else 1.0, hit[1])
+			else:
+				n.struck(player.global_position, heavy)
 			any = true
 	if any:
 		visual.hit_stop(0.05)

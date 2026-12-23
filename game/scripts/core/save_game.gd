@@ -299,6 +299,19 @@ func has_story() -> bool:
 	return FileAccess.file_exists(STORY)
 
 
+## Test menu: the same village and people with nothing remembered (owner, 6 Oct). The area reloads.
+func fresh_village() -> void:
+	var scene := get_tree().current_scene
+	var live := scene.get_node_or_null("VillageLive")
+	if live != null:
+		live.free()
+	scene.get_node("WorldEnvironment").village_clock = false
+	VillageSession.reset()
+	_full_save()                 # the save now has no village: the next load builds it new
+	var at: Vector3 = get_tree().get_first_node_in_group("player").global_position
+	Region.travel(Region.current, Vector2(at.x, at.z))
+
+
 ## Wipes the save and restarts the world from scratch.
 func start_over() -> void:
 	SafeFile.remove(_path)   # and its backup, or the next launch would bring the old world back

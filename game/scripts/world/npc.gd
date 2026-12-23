@@ -30,6 +30,14 @@ var _act := ""                   # a resident's current activity (Residents.acti
 var _inside := false             # a resident who has gone indoors
 var _body: StaticBody3D
 
+var visual: CharacterVisual:     # the name every creature uses for its model (hit effects, powers)
+	get:
+		return _visual
+var max_health := 14
+var health := 14
+var _down := 0.0                 # seconds left lying where they fell
+var _angry := 0.0                # seconds they won't talk to you after being hurt
+
 const WALK_SPEED := 1.05
 const TALK_RANGE := 3.4          # he stops what he is doing when you come this close
 
@@ -106,8 +114,63 @@ func interact() -> void:
 	get_tree().call_group("hud", "open_dialogue", _id)
 
 
-## Hit by the player (fighter.gd): they reel from it and round on you. Enea's story people can't be hurt
-## (their stories need them), but they feel it and say so. (6 Oct, owner: no one in the world is untouchable.)
+## Can a blow or a power hurt them now? Grown people, yes (owner, 23 Dec); the children only flinch (struck).
+func is_alive() -> bool:
+	return _down <= 0.0 and _def["scale"].y > 0.75 and is_visible_in_tree()
+
+
+## Hurt by a blow: the same call every creature takes. At no health they fall, and get up again after a
+## while (their stories need them). Someone you have hurt won't talk to you for a bit, so the action
+## button goes back to Attack.
+func take_hit(from: Vector3, damage := 1, push := 1.0) -> void:
+	if not is_alive():
+		return
+	struck(from, push > 1.0)
+	_hurt(damage)
+
+
+## Fire and the like: it hurts without knocking them about.
+func take_burn(damage: int) -> void:
+	if not is_alive():
+		return
+	FloatText.spawn(get_tree(), global_position + Vector3(0, 1.8, 0), str(damage), Color(1.0, 0.55, 0.2))
+	_hurt(damage)
+
+
+func _hurt(damage: int) -> void:
+	health -= damage
+	_visual.flash()
+	_angry = 12.0
+	remove_from_group("interactable")
+	if health > 0:
+		return
+	_down = DOWN_TIME
+	_speed = 0.0
+	_visual.play_action("Death01", 1.2)
+	_body.process_mode = Node.PROCESS_MODE_DISABLED
+	_bubble.modulate.a = 0.0
+	_bubble.outline_modulate.a = 0.0
+	_marker.modulate.a = 0.0
+	_marker.outline_modulate.a = 0.0
+
+
+## Lying where they fell, then getting up again.
+func _lie(delta: float) -> void:
+	_down -= delta
+	if _down > 0.0:
+		return
+	health = max_health
+	_body.process_mode = Node.PROCESS_MODE_INHERIT
+	_visual.play_action("LayToIdle")
+	_mode = "wait"
+	_timer = 3.0
+	_bubble.text = UP_LINES.pick_random()
+	_greeted = true
+
+
+## Hit by the player: they reel from it, round on you and say so.
+const DOWN_TIME := 25.0
+const UP_LINES := ["What did I ever do to you...", "Stay away from me.", "My head..."]
 const STRUCK_LINES := ["Hey! What's wrong with you?", "Ow! Keep your hands to yourself!", "Have you lost your mind?",
 	"Do that again and see what happens.", "Watch it!"]
 const STRUCK_HEAVY := ["Argh! Are you mad?!", "That HURT! Get away from me!"]
@@ -144,6 +207,13 @@ func _update_marker() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if _down > 0.0:
+		_lie(delta)
+		return
+	if _angry > 0.0:
+		_angry -= delta
+		if _angry <= 0.0 and not _inside:
+			add_to_group("interactable")
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
 		return

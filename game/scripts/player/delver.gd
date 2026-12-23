@@ -419,7 +419,7 @@ func _toss(e: Node, height: float) -> void:
 
 ## Enemies within `radius` of a spot, measured flat (a little up or down hill still counts).
 func _enemies_near(at: Vector3, radius: float) -> Array:
-	return get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool:
+	return Foes.all(get_tree()).filter(func(e: Node) -> bool:
 		var to: Vector3 = (e as Node3D).global_position - at
 		return e.is_alive() and Vector2(to.x, to.z).length() < radius and absf(to.y) < 3.0)
 

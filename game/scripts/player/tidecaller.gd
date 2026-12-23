@@ -555,7 +555,7 @@ static func strike(enemy: Node, hit: Array, from: Node3D) -> Array:
 
 ## His enemies (not the village's bodies, which go through the checked door).
 func foes() -> Array:
-	return get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool:
+	return Foes.all(get_tree()).filter(func(e: Node) -> bool:
 		return not e.get_meta("crowd_ignore", false) and e.is_alive())
 
 

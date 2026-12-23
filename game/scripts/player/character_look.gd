@@ -39,7 +39,7 @@ const CHOICE_NAMES := {"armor": "Armour", "jerkin": "Jerkin", "straw": "Straw ha
 	"raven": "Raven", "aurum": "Sun mask", "wayfarer": "Wayfarer hat", "antlers": "Antler crown"}
 ## Character styles: "classic" (hero.glb) or "carved" (carved.glb: chunky and big-headed, whittled and
 ## painted like the world's faceted trees). Both wear the same parts and colours.
-const STYLES := ["classic", "carved"]
+const STYLES := ["classic", "carved"]      # (and "signature": player/signature_look.gd, with its own parts)
 const STYLE_NAMES := {"classic": "Classic", "carved": "Carved"}
 const STYLE_BLURBS := {"classic": "Tall, with fine detail.", "carved": "Chunky and charming, whittled from wood and painted."}
 ## Choices the carved style doesn't model, and what it shows instead (anything else it lacks falls
@@ -123,9 +123,15 @@ var colors := {"Eyes": 0, "Skin": 2, "Hair": 0, "Main": 3, "Second": 0, "Cloth":
 var height := 1.0
 var build := 1.0
 var style := "classic"
+var sig_parts := SignatureLook.default_parts()     # the Signature style's own picks (colours are Colors, not indices)
+var sig_colors := SignatureLook.default_colors()
 
 
 func color(slot: String) -> Color:
+	if style == "signature":
+		if slot == "Stubble":              # a shadow of beard: the hair showing through the skin
+			return (sig_colors["Skin"] as Color).lerp(sig_colors["Hair"], 0.3)
+		return sig_colors.get(slot, Color.WHITE)
 	return PALETTES[slot][clampi(colors.get(slot, 0), 0, PALETTES[slot].size() - 1)]
 
 
@@ -193,6 +199,8 @@ func save() -> void:
 	cfg.set_value("look", "height", height)
 	cfg.set_value("look", "build", build)
 	cfg.set_value("look", "style", style)
+	cfg.set_value("look", "sig_parts", sig_parts)
+	cfg.set_value("look", "sig_colors", sig_colors)
 	SafeFile.save_config(cfg, SAVE_PATH)
 
 
@@ -214,5 +222,13 @@ static func load_saved() -> CharacterLook:
 		look.height = clampf(cfg.get_value("look", "height", 1.0), HEIGHT_RANGE.x, HEIGHT_RANGE.y)
 		look.build = clampf(cfg.get_value("look", "build", 1.0), BUILD_RANGE.x, BUILD_RANGE.y)
 		var saved_style: String = str(cfg.get_value("look", "style", "classic"))
-		look.style = saved_style if STYLES.has(saved_style) else "classic"
+		look.style = saved_style if STYLES.has(saved_style) or saved_style == "signature" else "classic"
+		var sig: Dictionary = cfg.get_value("look", "sig_parts", {})
+		for slot in sig:
+			if SignatureLook.PARTS.has(slot) and SignatureLook.PARTS[slot].has(sig[slot]):
+				look.sig_parts[slot] = sig[slot]
+		var sig_c: Dictionary = cfg.get_value("look", "sig_colors", {})
+		for slot in sig_c:
+			if look.sig_colors.has(slot) and sig_c[slot] is Color:
+				look.sig_colors[slot] = sig_c[slot]
 	return look

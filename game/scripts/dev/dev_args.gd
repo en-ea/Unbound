@@ -241,7 +241,7 @@ func _ready() -> void:
 			hud._modal.call_deferred(hud.SETTINGS_PANEL)
 		elif arg.begins_with("--cheats"):                 # the settings test menu; --cheats=code shows the code page
 			var hud := get_node("../HUD")
-			hud._modal.call_deferred(hud.SETTINGS_PANEL, {"_page": "code" if arg.ends_with("=code") else "cheats"})
+			hud._modal.call_deferred(hud.SETTINGS_PANEL, {"_page": "cheats"})
 		elif arg.begins_with("--bagpick="):               # the Bag with an item selected
 			var hud := get_node("../HUD")
 			hud._modal.call_deferred(hud.INVENTORY_PANEL, {"_selected": arg.trim_prefix("--bagpick=")})
@@ -326,6 +326,8 @@ func _ready() -> void:
 			add_child(lt)
 		elif arg == "--carttest":                     # meteor a villager, carry the body to the ox cart
 			add_child(preload("res://scripts/dev/cart_carry_test.gd").new())
+		elif arg == "--hurttest":                    # with --region=sands: its people can be hurt, and the way home works
+			add_child(preload("res://scripts/dev/hurt_test.gd").new())
 		elif arg == "--clicktest":                   # clicking a power beside someone must not talk (all control types)
 			add_child(preload("res://scripts/dev/click_test.gd").new())
 		elif arg == "--controls=buttons" or arg == "--controls=compact":   # that control type for this run (not saved)

@@ -88,6 +88,14 @@ func aim_target(intent: Dictionary,forward: Vector3) -> void:
 			intent.target=-2
 			intent.native=enemy
 			intent.label=str(enemy.name)
+	for n in player.get_tree().get_nodes_in_group("npc_body"): # the other lands' people (world/npc.gd)
+		var to: Vector3=n.global_position-player.global_position
+		to.y=0
+		if n.is_alive() and to.length()<reach and (to.length()<0.65 or to.normalized().dot(forward)>=0.35):
+			reach=to.length()
+			intent.target=-2
+			intent.native=n
+			intent.label=str(n.name)
 func context() -> Dictionary:
 	return TapRule.use_of(facts())
 ## What is in reach this frame, by TapRule's slots (the rule decides; this only looks).

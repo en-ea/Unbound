@@ -55,12 +55,12 @@ func _ready() -> void:
 
 
 ## The action: go through a gate to another region.
-func travel(to: String, arrive_at: Vector2) -> void:
+func travel(to: String, arrive_at: Vector2, must := false) -> void:
 	if _busy or not NAMES.has(to):
 		return
 	if to == "sea":
 		voyage_to = "highlands" if current in SECOND_LAND else "sands"
-	if current != "sea" and SaveGame.save_game()!=OK: # (nothing to save at sea: it saved on leaving port) studio: park captured memories/load location before locking or disposing bodies
+	if current != "sea" and SaveGame.save_game()!=OK and not must: # (nothing to save at sea: it saved on leaving port) studio: park captured memories/load location before locking or disposing bodies
 		return
 	_busy = true
 	Controls.locked = true
@@ -73,6 +73,11 @@ func travel(to: String, arrive_at: Vector2) -> void:
 	arrive = arrive_at
 	WorldResources.reset()
 	get_tree().reload_current_scene()
+
+
+## Straight to the main village from anywhere (Settings > Game): by its waystone.
+func go_to_village() -> void:
+	travel("meadow", Vector2(-6.0, 46.6), true)     # goes even if saving just now fails: this is the way out
 
 
 ## A short fade to black and back, running `middle` while the screen is dark (going in or out of

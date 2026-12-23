@@ -7,7 +7,6 @@ extends Control
 signal closed
 
 const Widgets := preload("res://scripts/ui/settings_widgets.gd")
-const CODE := "paladin"
 const TITLE_FONT := preload("res://assets/fonts/Cinzel-Variable.ttf")
 const TABS := [["controls", "Controls"], ["picture", "Picture"], ["sound", "Sound"], ["game", "Game"], ["testing", "Testing"]]
 
@@ -17,9 +16,7 @@ var _heading: Label
 var _scroll: ScrollContainer
 var _page := "settings"      # settings / code / cheats
 var _msg: Label
-var _typed := ""
 static var _tab := "controls"  # the section last looked at
-static var _unlocked := false  # the code was entered once: the test menu opens straight away until the game restarts
 
 
 func _ready() -> void:
@@ -103,7 +100,7 @@ func _refresh() -> void:
 			_scroll.scroll_vertical = 0
 			_refresh())
 	if _page != "settings":
-		_heading.text = "Codes" if _page == "code" else "Test menu"
+		_heading.text = "Test menu"
 		_page_first()
 		return
 	for t: Array in TABS:
@@ -123,6 +120,7 @@ func _refresh() -> void:
 			_switch("Sound", "Everything you hear", Settings.sound_on, Settings.set_sound_on)
 			_switch("Music", "", Settings.music_on, Settings.set_music_on)
 		"game":
+			_open_row("Main village", "Stuck, or far from home? Go straight there", "Take me there", _to_village)
 			_switch("Sword always in hand", "Off: it rides on your back until a fight", Settings.sword_in_hand, Settings.set_sword_in_hand)
 			_switch("Living village", "Villagers live out their own days", Settings.living_village, Settings.set_living_village)   # studio
 			_open_row("Update log", "What's new in each build", "Open", func() -> void: UpdateLog.open(self))
@@ -130,9 +128,14 @@ func _refresh() -> void:
 			_open_row("Class", "Switch class on the spot", _class_name(), func() -> void:
 				_next_class()
 				_refresh())
-			_open_row("Codes", "Give yourself items, skip ahead, call enemies", "Test menu" if _unlocked else "Enter code", func() -> void:
-				_page = "cheats" if _unlocked else "code"
+			_open_row("Test menu", "Give yourself items, skip ahead, call enemies", "Open", func() -> void:     # no code (owner, 6 Oct)
+				_page = "cheats"
 				_refresh())
+
+
+func _to_village() -> void:
+	_close()
+	Region.go_to_village()
 
 
 ## Three ways to play, as pictures; the button options only show with the buttons.
@@ -160,49 +163,8 @@ func _controls_tab() -> void:
 
 func _page_first() -> void:
 	match _page:
-		"code":
-			_code_page()
 		"cheats":
 			_cheat_page()
-
-
-## The iPhone keyboard doesn't open for web text boxes, so the code is typed on letter buttons.
-func _code_page() -> void:
-	var shown := UIStyle.label(_rows, _typed if _typed != "" else "_", 30)
-	shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_msg = UIStyle.label(_rows, "", 18, true)
-	for line: String in ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM<"]:    # a phone-style keyboard
-		var keys := HBoxContainer.new()
-		keys.alignment = BoxContainer.ALIGNMENT_CENTER
-		keys.add_theme_constant_override("separation", 5)
-		_rows.add_child(keys)
-		for letter in line:
-			if letter == "<":
-				UIStyle.button(keys, "⌫", Vector2(76, 50), 22).pressed.connect(func() -> void:
-					_typed = _typed.left(-1)
-					shown.text = _typed if _typed != "" else "_")
-				continue
-			UIStyle.button(keys, letter, Vector2(48, 50), 21).pressed.connect(func() -> void:
-				if _typed.length() < 16:
-					_typed += letter
-				shown.text = _typed)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	_rows.add_child(row)
-	UIStyle.button(row, "Back", Vector2(140, 50)).pressed.connect(func() -> void:
-		_typed = ""
-		_page = "settings"
-		_refresh())
-	UIStyle.button(row, "Enter", Vector2(140, 50)).pressed.connect(func() -> void:
-		if _typed.to_lower() == CODE:
-			_typed = ""
-			_unlocked = true
-			_page = "cheats"
-			_refresh()
-		else:
-			_typed = ""
-			shown.text = "_"
-			_msg.text = "That code doesn't do anything.")
 
 
 ## Test helpers, in sections: each button does its thing straight away.
@@ -266,6 +228,7 @@ func _cheat_page() -> void:
 				director.call_now()],
 		["Make it night", func() -> void: get_tree().call_group("day_night", "set_time", 0.96)],
 		["Make it day", func() -> void: get_tree().call_group("day_night", "set_time", 0.35)],
+		["To the main village", _to_village],
 		["Go to other area", func() -> void:
 			var gate: Dictionary = Region.GATES[Region.current][0]
 			_close()
@@ -297,6 +260,9 @@ func _cheat_page() -> void:
 	])
 	_section("Village and home")
 	_grid([
+		["Fresh village (forget all)", func() -> void:     # the same people, nothing remembered (owner, 6 Oct)
+			_close()
+			SaveGame.fresh_village()],
 		["Build all projects", func() -> void:
 			for id: String in Projects.DEFS:
 				if not Projects.is_built(id):

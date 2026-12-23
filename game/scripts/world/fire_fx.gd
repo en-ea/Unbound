@@ -93,7 +93,7 @@ static func burning_ground(parent: Node, at: Vector3, radius: float, seconds: fl
 		tree.create_timer(0.5 * (i + 1)).timeout.connect(func() -> void:
 			if not is_instance_valid(patch):
 				return
-			for e in tree.get_nodes_in_group("enemy"):
+			for e in Foes.all(tree):
 				if e.is_alive() and (e as Node3D).global_position.distance_to(at) < radius:
 					ignite(e, 2.0)
 					if e.has_method("take_burn"):

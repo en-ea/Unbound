@@ -6,6 +6,7 @@ extends Control
 ## and is saved when you close.
 
 signal closed
+signal swapped                # the other style was picked: hud opens its screen instead
 
 const TABS := ["face", "hair", "body", "outfit", "gear", "colours"]
 const TAB_NAMES := {"face": "Face", "hair": "Hair", "body": "Body", "outfit": "Outfit", "gear": "Gear", "colours": "Colours"}
@@ -63,6 +64,7 @@ func _build() -> void:
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", 0)
 	column.add_child(titles)
+	_style_switch(column)
 	UIStyle.label(titles, "Your look", 28)
 	UIStyle.label(titles, "Drag on the left to turn and tilt", 15, true)
 	var tabs := HBoxContainer.new()
@@ -93,6 +95,28 @@ func _build() -> void:
 	UIStyle.button(footer, "Shuffle", Vector2(140, 50)).pressed.connect(_randomize)
 	UIStyle.button(footer, "Done", Vector2(140, 50)).pressed.connect(_close)
 	_refresh()
+
+
+## Classic | Signature: two styles, each with its own screen and its own saved picks.
+func _style_switch(column: VBoxContainer) -> void:
+	var now := "signature" if _visual.hero_look.style == "signature" else "classic"
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	column.add_child(row)
+	column.move_child(row, 0)
+	for s: String in ["classic", "signature"]:
+		var b := UIStyle.button(row, "Classic style" if s == "classic" else "New style", Vector2(0, 50), 20)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.modulate = Color(1.0, 0.88, 0.6) if s == now else Color(1, 1, 1, 0.55)
+		b.pressed.connect(func() -> void:
+			if s == now:
+				return
+			_visual.hero_look.style = s
+			_visual.apply_hero_look()
+			if is_instance_valid(_ring):
+				_ring.queue_free()
+			swapped.emit()
+			queue_free())
 
 
 func _show_tab(tab: String) -> void:

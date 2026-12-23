@@ -18,9 +18,9 @@ const WALK := "Walk"
 const RUN := "Jog_Fwd"
 const SPRINT := "Sprint"
 ## Ground speed (m/s) each animation was made for, so feet don't slide.
-## The jog's real pace is 5.36 m/s, but its long strides looked like lunging, so it plays ~30%
+## The jog's real pace is 5.36 m/s, but its long strides looked like lunging, so it plays ~15%
 ## faster (quicker, shorter-looking steps).
-const NATIVE_SPEED := {"Walk": 0.975, "Jog_Fwd": 4.2, "Sprint": 6.6, "Crouch_Fwd": 1.3, "Push": 0.7}
+const NATIVE_SPEED := {"Walk": 0.975, "Jog_Fwd": 4.7, "Sprint": 6.6, "Crouch_Fwd": 1.3, "Push": 0.7}
 
 const TOOLS := {"axe": "res://assets/items/axe.glb", "pickaxe": "res://assets/items/pickaxe.glb",
 	"sword": "res://assets/items/sword.glb"}
@@ -83,12 +83,19 @@ var _lean_target := 0.0
 ## Degrees the torso is straightened for each motion (the jog leans ~27°, the sprint ~40°).
 const CLAW_BACK := 0.035      # claws sit this far over the back of the hand (hand bone +Z)
 const CLAW_CURL := -0.25      # and lean this much (radians) towards the palm
-const LEAN_FIX := {"Jog_Fwd": 20.0, "Sprint": 32.0}   # leaves the jog at ~16° and the sprint at ~21°
+const LEAN_FIX := {"Walk": -2.5, "Jog_Fwd": 8.0, "Sprint": 14.0}   # below 0 tips forward (the plain walk is bolt upright)
+const BANK := 0.026           # how far the whole body leans into a turn (radians per rad/s, at a run)
+const SURGE := 0.05           # and forward when speeding up, back when stopping (radians per m/s of change)
+var _rig: Node3D
+var _speed_now := 0.0         # the speed play_motion was last given, and the one the body has caught up with
+var _speed_felt := 0.0
+var _yaw_was := 0.0
 
 
 func _ready() -> void:
 	var rig := (load(RIG) as PackedScene).instantiate()
 	add_child(rig)
+	_rig = rig
 	_skeleton = rig.find_children("*", "Skeleton3D", true, false)[0]
 	_anim = rig.find_children("*", "AnimationPlayer", true, false)[0]
 	for mi in _skeleton.find_children("*", "MeshInstance3D", true, false):
@@ -120,10 +127,24 @@ func _process(delta: float) -> void:
 	var target: float = LEAN_FIX.get(_current, 0.0)
 	if _lean.amount != target:
 		_lean.amount = move_toward(_lean.amount, target, delta * 60.0)
+	_sway(delta)
 	if _flash > 0.0:
 		_flash = maxf(_flash - delta * 5.0, 0.0)
 		for m: ShaderMaterial in _slot_materials.values():
 			m.set_shader_parameter("flash", _flash)
+
+
+## The weight of the body: it leans into turns, tips forward as it sets off and back as it stops.
+func _sway(delta: float) -> void:
+	var turn := angle_difference(_yaw_was, rotation.y) / maxf(delta, 0.001)
+	_yaw_was = rotation.y
+	var moving := _action_left <= 0.0
+	_speed_felt = lerpf(_speed_felt, _speed_now, clampf(delta * 5.0, 0.0, 1.0))
+	var bank := clampf(-turn * BANK * minf(_speed_now / 5.0, 1.2), -0.2, 0.2) if moving else 0.0
+	var surge := clampf((_speed_now - _speed_felt) * SURGE, -0.12, 0.16) if moving else 0.0
+	var ease := clampf(delta * 9.0, 0.0, 1.0)
+	_rig.rotation.z = lerpf(_rig.rotation.z, bank, ease)
+	_rig.rotation.x = lerpf(_rig.rotation.x, surge, ease)
 
 
 ## Moves both shoulders (and so the whole arms) outward, for a body wider than the rig (Brakk the golem).
@@ -154,19 +175,23 @@ func stop_action() -> void:
 
 
 func play_motion(speed: float) -> void:
+	_speed_now = speed
 	if _action_left > 0.0:
 		return
 	var anim_name := idle_anim if idle_anim != "" else IDLE
 	if speed > 6.4:
 		anim_name = SPRINT
-	elif speed > 3.0:
+	elif speed > (2.1 if _current == RUN else 2.5):       # (a little slack, so it never flickers between the two)
 		anim_name = RUN
 	elif speed > 0.2:
 		anim_name = walk_anim if walk_anim != "" else WALK
 	if anim_name != _current:
+		var step := fmod(_anim.current_animation_position / _anim.current_animation_length, 1.0) if NATIVE_SPEED.has(_current) and NATIVE_SPEED.has(anim_name) else -1.0
 		_current = anim_name
-		_anim.play(anim_name, 0.2)
-	_anim.speed_scale = clampf(speed / NATIVE_SPEED[anim_name], 0.7, 1.8) if NATIVE_SPEED.has(anim_name) else 1.0
+		_anim.play(anim_name, 0.25)
+		if step >= 0.0:                    # walk into run on the same foot
+			_anim.seek(step * _anim.get_animation(anim_name).length, true)
+	_anim.speed_scale = clampf(speed / NATIVE_SPEED[anim_name], 0.55, 1.8) if NATIVE_SPEED.has(anim_name) else 1.0
 	if walk_backward and anim_name == walk_anim:
 		_anim.speed_scale = -_anim.speed_scale
 
@@ -406,6 +431,13 @@ func apply_hero_look() -> void:
 		return
 	if _hero_path() != _attached:           # the look's style changed (the character screen): swap the body
 		_swap_hero()
+	if hero_look.style == "signature":     # its own parts and rules; armour doesn't cover this look
+		_metal_tint = Color(0, 0, 0, 0)
+		for mi in _parts:
+			mi.visible = SignatureLook.shows(String(mi.name), hero_look.sig_parts)
+			for s in mi.mesh.get_surface_count():
+				mi.set_surface_override_material(s, _slot_material(mi.mesh.surface_get_material(s)))
+		return
 	var p := _worn_parts()
 	for slot: String in p:
 		p[slot] = _shown_choice(slot, String(p[slot]))
@@ -561,7 +593,7 @@ func _slot_material(src: Material) -> ShaderMaterial:
 			m.set_shader_parameter("glow", 1.2)
 		_slot_materials[slot] = m
 	var mat: ShaderMaterial = _slot_materials[slot]
-	if CharacterLook.PALETTES.has(slot):
+	if CharacterLook.PALETTES.has(slot) or slot == "Stubble":
 		mat.set_shader_parameter("albedo", hero_look.color(slot))
 	elif slot == "Metal" and _metal_tint.a > 0.0:
 		mat.set_shader_parameter("albedo", _metal_tint)
@@ -578,6 +610,8 @@ func hero_model() -> String:
 
 
 func _hero_path() -> String:
+	if hero_look.style == "signature":
+		return SignatureLook.MODEL
 	return CARVED if hero_look.style == "carved" else HERO
 
 
