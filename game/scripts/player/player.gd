@@ -412,15 +412,11 @@ func knockback(push: Vector3) -> void:
 	visual.flash()
 
 
-## PC keys (for testing on a laptop): WASD move, Shift sprint, left click or E the action button, Space
+## PC keys (for testing on a laptop): WASD move, Shift sprint, E the action button, Space
 ## roll, F heavy, R parry, C sneak, T sword/bow, 1 2 3 (or Z X V) abilities, Tab bag, J quests, Esc menu, arrows or a
-## right-drag turn the camera. Taps on the phone also arrive as emulated clicks: those are ignored here.
+## right-drag turn the camera. A left click is already a finger on the on-screen buttons: never make it act() here too,
+## or a click on an ability or a flick also talks, cooks or hits (owner, 6 Oct; a merge brought it back, fixed 23 Dec).
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.device != InputEvent.DEVICE_ID_EMULATION:
-		Controls.attack_key = event.pressed
-		if event.pressed and not Controls.locked:
-			act()
-		return
 	if event is InputEventKey and event.physical_keycode == KEY_E and not event.echo:
 		Controls.attack_key = event.pressed
 	if event is InputEventKey and event.pressed and not event.echo:

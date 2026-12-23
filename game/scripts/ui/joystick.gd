@@ -1,6 +1,8 @@
 extends Control
 ## Virtual joystick: touch anywhere on the left half of the screen and drag.
 
+const Look := preload("res://scripts/ui/button_look.gd")
+
 const RADIUS := 80.0
 const MAX_JUMP := 200.0      # ignore drag jumps bigger than this (touch glitches)
 
@@ -84,12 +86,24 @@ func _draw() -> void:
 		var hint := Vector2(220.0, get_viewport().get_visible_rect().size.y - 190.0)
 		if Settings.button_spots.has("stick"): # studio: C1 - the stick's rest spot is a movable item of the button editor
 			hint = get_viewport().get_visible_rect().size - Vector2(Settings.button_spots["stick"]) # studio:
-		draw_arc(hint, RADIUS * 0.8, 0.0, TAU, 64, Color(1, 1, 1, 0.12), 3.0, true)
-		draw_circle(hint, 20.0, Color(1, 1, 1, 0.1), true, -1.0, true)
+		draw_circle(hint, RADIUS * 0.8, Color(0.05, 0.04, 0.045, 0.2), true, -1.0, true)
+		draw_arc(hint, RADIUS * 0.8, 0.0, TAU, 64, Color(0, 0, 0, 0.25), 5.0, true)      # (dark under light: seen on any ground)
+		draw_arc(hint, RADIUS * 0.8, 0.0, TAU, 64, Color(1.0, 0.93, 0.76, 0.4), 2.0, true)
+		_draw_knob(hint, 24.0, 0.45)
 		return
-	draw_circle(_origin, RADIUS + 6.0, Color(0.05, 0.07, 0.12, 0.18), true, -1.0, true)
-	draw_arc(_origin, RADIUS, 0.0, TAU, 64, Color(1, 1, 1, 0.4), 3.0, true)
-	var knob := _origin + _knob
-	draw_circle(knob + Vector2(0, 3), 30.0, Color(0, 0, 0, 0.18), true, -1.0, true)
-	draw_circle(knob, 30.0, Color(1, 1, 1, 0.55), true, -1.0, true)
-	draw_arc(knob, 30.0, 0.0, TAU, 48, Color(1, 1, 1, 0.85), 2.0, true)
+	Look.blob(self, _origin + Vector2(0, 6), Vector2.ONE * RADIUS * 1.25, Color(0, 0, 0, 0.35))
+	draw_circle(_origin, RADIUS, Color(0.05, 0.04, 0.045, 0.42), true, -1.0, true)
+	var run := Controls.stick_sprint
+	Look.metal_ring(self, _origin, RADIUS, 4.0, Color(1.0, 0.93, 0.68, 0.95), Color(0.46, 0.28, 0.1, 0.9))
+	if _knob.length() > RADIUS * 0.25:          # the rim lights up the way you're going, brighter at a run
+		var a := _knob.angle()
+		draw_arc(_origin, RADIUS, a - 0.5, a + 0.5, 20, Color(1.0, 0.86, 0.5, 1.0 if run else 0.6), 7.0 if run else 4.0, true)
+	_draw_knob(_origin + _knob, 32.0, 1.0)
+
+
+## The stick's knob: a warm pearl.
+func _draw_knob(at: Vector2, r: float, alpha: float) -> void:
+	Look.blob(self, at + Vector2(0, r * 0.15), Vector2.ONE * r * 1.35, Color(0, 0, 0, 0.45 * alpha))
+	draw_circle(at, r, Color(0.86, 0.78, 0.64, 0.9 * alpha), true, -1.0, true)
+	Look.blob(self, at - Vector2(0, r * 0.35), Vector2(r * 0.8, r * 0.55), Color(1, 1, 1, 0.75 * alpha))
+	Look.metal_ring(self, at, r, 2.5, Color(1.0, 0.95, 0.75, alpha), Color(0.5, 0.33, 0.14, alpha))

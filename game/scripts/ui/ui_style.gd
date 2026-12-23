@@ -1,10 +1,11 @@
 class_name UIStyle
 extends RefCounted
-## Shared look for menus: dark translucent panels, rounded buttons, round colour swatches.
+## Shared look for menus: dark warm panels with a thin gold edge, rounded buttons, round colour swatches.
 
-const PANEL_BG := Color(0.06, 0.08, 0.13, 0.95)
-const BUTTON_BG := Color(0.05, 0.07, 0.12, 0.55)
-const BUTTON_PRESSED := Color(0.16, 0.2, 0.3, 0.85)
+const PANEL_BG := Color(0.095, 0.075, 0.066, 0.97)       # dark warm wood, not blue (owner, 23 Dec)
+const BUTTON_BG := Color(0.17, 0.13, 0.105, 0.72)
+const BUTTON_PRESSED := Color(0.36, 0.26, 0.16, 0.92)
+const GOLD := Color(1.0, 0.82, 0.42)
 const TEXT := Color(1, 0.97, 0.9)
 const TEXT_DIM := Color(1, 0.97, 0.9, 0.6)
 
@@ -13,8 +14,10 @@ static func panel(radius := 22) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
 	box.bg_color = PANEL_BG
 	box.set_corner_radius_all(radius)
-	box.border_color = Color(1, 1, 1, 0.12)
-	box.set_border_width_all(1)
+	box.border_color = Color(GOLD, 0.32)
+	box.set_border_width_all(2)
+	box.shadow_color = Color(0, 0, 0, 0.35)
+	box.shadow_size = 14
 	box.set_content_margin_all(20)
 	return box
 
@@ -29,7 +32,7 @@ static func button(parent: Node, text: String, min_size := Vector2(130, 52), fon
 		var box := StyleBoxFlat.new()
 		box.bg_color = BUTTON_PRESSED if state == "pressed" else BUTTON_BG
 		box.set_corner_radius_all(16)
-		box.border_color = Color(1, 1, 1, 0.25)
+		box.border_color = Color(1.0, 0.88, 0.66, 0.26)
 		box.set_border_width_all(1)
 		b.add_theme_stylebox_override(state, box)
 	parent.add_child(b)
@@ -49,7 +52,7 @@ static func icon_button(parent: Node, icon_name: String, size := 60.0) -> Button
 		var box := StyleBoxFlat.new()
 		box.bg_color = BUTTON_PRESSED if state == "pressed" else BUTTON_BG
 		box.set_corner_radius_all(int(size / 2.0))
-		box.border_color = Color(1, 1, 1, 0.25)
+		box.border_color = Color(1.0, 0.88, 0.66, 0.26)
 		box.set_border_width_all(1)
 		box.set_content_margin_all(size * 0.22)
 		b.add_theme_stylebox_override(state, box)

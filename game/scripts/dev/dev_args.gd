@@ -236,6 +236,9 @@ func _ready() -> void:
 			Classes.talents.assign(["deep_runner", "ambush", "wide_pit"] if delver else ["scorched_path", "second_wind", "greater_star"])
 			var hud := get_node("../HUD")
 			hud._modal.call_deferred(preload("res://scripts/ui/talent_panel.gd"))
+		elif arg.begins_with("--settings="):              # the settings screen on a section: controls, picture, sound, game, testing
+			var hud := get_node("../HUD")
+			hud._modal.call_deferred(hud.SETTINGS_PANEL)
 		elif arg.begins_with("--cheats"):                 # the settings test menu; --cheats=code shows the code page
 			var hud := get_node("../HUD")
 			hud._modal.call_deferred(hud.SETTINGS_PANEL, {"_page": "code" if arg.ends_with("=code") else "cheats"})
@@ -323,6 +326,11 @@ func _ready() -> void:
 			add_child(lt)
 		elif arg == "--carttest":                     # meteor a villager, carry the body to the ox cart
 			add_child(preload("res://scripts/dev/cart_carry_test.gd").new())
+		elif arg == "--clicktest":                   # clicking a power beside someone must not talk (all control types)
+			add_child(preload("res://scripts/dev/click_test.gd").new())
+		elif arg == "--controls=buttons" or arg == "--controls=compact":   # that control type for this run (not saved)
+			Settings.thumb_controls = false
+			Settings.compact_controls = arg.ends_with("compact")
 		elif arg == "--thumb":                       # Hilmi's thumb area for this run (not saved)
 			Settings.thumb_controls = true
 		elif arg == "--controlstest":                # switch Settings > Controls both ways, print what shows

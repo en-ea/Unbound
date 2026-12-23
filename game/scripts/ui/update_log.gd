@@ -5,6 +5,15 @@ extends Control
 ## every published update.
 
 const ENTRIES := [
+	{"when": "23 Dec (later)", "title": "Real fire, a new thumb dial and proper settings", "lines": [
+		"Pyromancer: Flame Dash tears a wake of fire open behind you and hits each enemy as you go through it.",
+		"Meteor burns a rune into the ground, then a flaming rock crashes down in a huge fireball that scorches the land.",
+		"Cinderburst sends a wall of fire racing outwards: enemies are hit as it reaches them.",
+		"Thumb Area: a new dial. Each flick has its own colour and symbol, and the middle shows what a tap will do.",
+		"Powers are round buttons in every control type, bigger and easier to press. The stick has a new look too.",
+		"Settings: sections on the left, switches, and pictures of the three control types.",
+		"Fixed: on the computer, clicking an ability near someone no longer talks to them.",
+	]},
 	{"when": "23 Dec", "title": "The glow-up: living grass, real punch, a village square", "lines": [
 		"The world: thick grass everywhere that sways in gusts and parts as you walk, a new sky with puffy",
 		"clouds, a sun and stars, warmer sunlight, softer shadows, further views and pollen on the wind.",

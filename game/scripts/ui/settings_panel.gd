@@ -1,93 +1,161 @@
 extends Control
-## Settings: frame rate, the stats overlay and sound. Changes save straight away.
-## "Class (testing)" switches class on the spot. "Codes": type the code (Paladin) once to open the test menu
-## (class, fighting, items, village); after that it opens straight away until the game restarts.
+## Settings: sections down the left (Controls, Picture, Sound, Game, Testing), the chosen one on the right.
+## Controls shows its three styles as picture cards. Changes save straight away.
+## Testing > Codes: type the code (Paladin) once to open the test menu (class, fighting, items, village); after that
+## it opens straight away until the game restarts.
 
 signal closed
 
+const Widgets := preload("res://scripts/ui/settings_widgets.gd")
 const CODE := "paladin"
+const TITLE_FONT := preload("res://assets/fonts/Cinzel-Variable.ttf")
+const TABS := [["controls", "Controls"], ["picture", "Picture"], ["sound", "Sound"], ["game", "Game"], ["testing", "Testing"]]
 
 var _rows: VBoxContainer
+var _tabs: VBoxContainer
+var _heading: Label
+var _scroll: ScrollContainer
 var _page := "settings"      # settings / code / cheats
 var _msg: Label
 var _typed := ""
+static var _tab := "controls"  # the section last looked at
 static var _unlocked := false  # the code was entered once: the test menu opens straight away until the game restarts
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for arg in OS.get_cmdline_user_args():          # dev: --settings=picture opens on that section
+		if arg.begins_with("--settings="):
+			_tab = arg.trim_prefix("--settings=")
 	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.35)
+	shade.color = Color(0.03, 0.02, 0.015, 0.55)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(shade)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UIStyle.panel())
+	var skin := UIStyle.panel(26)
+	skin.set_content_margin_all(0)
+	panel.add_theme_stylebox_override("panel", skin)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(560, 0)
+	panel.custom_minimum_size = Vector2(1020, 620)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(panel)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
-	panel.add_child(column)
-	UIStyle.label(column, "Settings", 28)
-	var scroll := ScrollContainer.new()                    # more rows than fit a phone screen
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.scroll_deadzone = 8
-	scroll.custom_minimum_size.y = 460
-	column.add_child(scroll)
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 0)
+	panel.add_child(halves)
+	# Left: the title, the sections, Done.
+	var side := PanelContainer.new()
+	var side_box := StyleBoxFlat.new()
+	side_box.bg_color = Color(0.05, 0.038, 0.034, 0.75)
+	side_box.corner_radius_top_left = 24
+	side_box.corner_radius_bottom_left = 24
+	side_box.border_color = Color(UIStyle.GOLD, 0.16)
+	side_box.border_width_right = 1
+	side_box.set_content_margin_all(22)
+	side.add_theme_stylebox_override("panel", side_box)
+	side.custom_minimum_size.x = 256
+	halves.add_child(side)
+	var left := VBoxContainer.new()
+	left.add_theme_constant_override("separation", 18)
+	side.add_child(left)
+	var title := UIStyle.label(left, "Settings", 34)
+	title.add_theme_font_override("font", TITLE_FONT)
+	title.add_theme_color_override("font_color", UIStyle.GOLD)
+	_tabs = VBoxContainer.new()
+	_tabs.add_theme_constant_override("separation", 8)
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(_tabs)
+	UIStyle.menu_button(left, "Done", true).pressed.connect(_close)
+	left.get_child(-1).custom_minimum_size = Vector2(212, 58)
+	# Right: the section.
+	var pad := MarginContainer.new()
+	for edge: String in ["left", "right"]:
+		pad.add_theme_constant_override("margin_" + edge, 28)
+	for edge: String in ["top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + edge, 24)
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	halves.add_child(pad)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 14)
+	pad.add_child(right)
+	_heading = UIStyle.label(right, "", 24)
+	_heading.add_theme_font_override("font", TITLE_FONT)
+	_scroll = ScrollContainer.new()                    # more than fits a phone screen
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.scroll_deadzone = 8
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(_scroll)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 10)
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_rows)
-	var footer := HBoxContainer.new()
-	footer.alignment = BoxContainer.ALIGNMENT_END
-	column.add_child(footer)
-	UIStyle.button(footer, "Done", Vector2(140, 50)).pressed.connect(_close)
+	_scroll.add_child(_rows)
 	_refresh()
 
 
 func _refresh() -> void:
-	for c in _rows.get_children():
+	for c in _rows.get_children() + _tabs.get_children():
 		c.queue_free()
+	for t: Array in TABS:
+		var here: bool = t[0] == (_tab if _page == "settings" else "testing")
+		Widgets.tab(_tabs, t[0], t[1], here).pressed.connect(func() -> void:
+			_tab = t[0]
+			_page = "settings"
+			_scroll.scroll_vertical = 0
+			_refresh())
 	if _page != "settings":
+		_heading.text = "Codes" if _page == "code" else "Test menu"
 		_page_first()
 		return
-	_row("Frame rate", "%d FPS" % Settings.fps_cap, Settings.next_fps_cap)
-	_row("Lush grass", "On" if Settings.lush_grass else "Off", func() -> void: Settings.set_lush_grass(not Settings.lush_grass))
-	_row("Minimap", "On" if Settings.show_map else "Off", func() -> void: Settings.set_show_map(not Settings.show_map))
-	_row("Performance stats", "On" if Settings.show_stats else "Off", func() -> void: Settings.set_show_stats(not Settings.show_stats))
-	_row("Camera", Settings.ZOOMS.get(Settings.zoom, "Normal"), Settings.next_zoom)
-	# Three ways to play: every button, the compact buttons (flicks on the main one), or the thumb area.
-	var style := "Thumb Area" if Settings.thumb_controls else "Compact (flicks)" if Settings.compact_controls else "All buttons"
-	_row("Controls", style, func() -> void:
-		if Settings.thumb_controls:
-			Settings.set_compact_controls(false)
-			Settings.set_thumb_controls(false)
-		elif Settings.compact_controls:
-			Settings.set_thumb_controls(true)
-		else:
-			Settings.set_compact_controls(true))
-	if not Settings.thumb_controls:     # the button options only matter with the buttons
-		_row("Slide between buttons", "On" if Settings.slide_buttons else "Off",
-			func() -> void: Settings.set_slide_buttons(not Settings.slide_buttons))
-		_row("Button layout", "Move / resize", func() -> void:
-			_close()
-			get_tree().call_group.call_deferred("hud", "edit_buttons"))
-	_row("Sword", "Always in hand" if Settings.sword_in_hand else "On back till a fight",
-		func() -> void: Settings.set_sword_in_hand(not Settings.sword_in_hand))
-	if _page == "code":
-		_code_page()
+	for t: Array in TABS:
+		if t[0] == _tab:
+			_heading.text = t[1]
+	match _tab:
+		"controls":
+			_controls_tab()
+		"picture":
+			_choice("Frame rate", "Higher is smoother, lower is cooler on the battery", Settings.FPS_CAPS, Settings.FPS_CAPS.map(func(f: int) -> String: return str(f)),
+				Settings.fps_cap, Settings.set_fps_cap)
+			_choice("Camera", "How far back the view sits", Settings.ZOOMS.keys(), Settings.ZOOMS.values(), Settings.zoom, Settings.set_zoom)
+			_switch("Lush grass", "Thick swaying grass; turn off if the phone gets warm", Settings.lush_grass, Settings.set_lush_grass)
+			_switch("Minimap", "The round map in the corner", Settings.show_map, Settings.set_show_map)
+			_switch("Performance stats", "Frame rate and build, top left", Settings.show_stats, Settings.set_show_stats)
+		"sound":
+			_switch("Sound", "Everything you hear", Settings.sound_on, Settings.set_sound_on)
+			_switch("Music", "", Settings.music_on, Settings.set_music_on)
+		"game":
+			_switch("Sword always in hand", "Off: it rides on your back until a fight", Settings.sword_in_hand, Settings.set_sword_in_hand)
+			_switch("Living village", "Villagers live out their own days", Settings.living_village, Settings.set_living_village)   # studio
+			_open_row("Update log", "What's new in each build", "Open", func() -> void: UpdateLog.open(self))
+		"testing":
+			_open_row("Class", "Switch class on the spot", _class_name(), func() -> void:
+				_next_class()
+				_refresh())
+			_open_row("Codes", "Give yourself items, skip ahead, call enemies", "Test menu" if _unlocked else "Enter code", func() -> void:
+				_page = "cheats" if _unlocked else "code"
+				_refresh())
+
+
+## Three ways to play, as pictures; the button options only show with the buttons.
+func _controls_tab() -> void:
+	var now := "thumb" if Settings.thumb_controls else "compact" if Settings.compact_controls else "buttons"
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 14)
+	_rows.add_child(cards)
+	for c: Array in [["thumb", "Thumb Area", "One big dial: tap to act, flick to fight"],
+			["buttons", "All buttons", "A button for every move"],
+			["compact", "Compact", "Fewer buttons: flick Attack for the rest"]]:
+		Widgets.control_card(cards, c[0], c[1], c[2], now == c[0]).pressed.connect(func() -> void:
+			Settings.set_compact_controls(c[0] == "compact")
+			Settings.set_thumb_controls(c[0] == "thumb")
+			_refresh())
+	if now == "thumb":
+		var help := UIStyle.label(_rows, "Flick the dial   ↑ hit    → heavy    ← parry (hold to block)    ↓ shove", 18, true)
+		help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		return
-	if _page == "cheats":
-		_cheat_page()
-		return
-	_row("Sound", "On" if Settings.sound_on else "Off", func() -> void: Settings.set_sound_on(not Settings.sound_on))
-	_row("Music", "On" if Settings.music_on else "Off", func() -> void: Settings.set_music_on(not Settings.music_on))
-	_row("Living village", "On" if Settings.living_village else "Off", func() -> void: Settings.set_living_village(not Settings.living_village))   # studio
-	_row("Update log", "Open", func() -> void: UpdateLog.open(self))
-	_row("Class (testing)", _class_name(), _next_class)
-	_row("Codes", "Test menu" if _unlocked else "Enter", func() -> void: _page = "cheats" if _unlocked else "code")
+	_switch("Slide between buttons", "Drag from one button onto another to press it", Settings.slide_buttons, Settings.set_slide_buttons)
+	_open_row("Button layout", "Put each button where your thumb likes it", "Move / resize", func() -> void:
+		_close()
+		get_tree().call_group.call_deferred("hud", "edit_buttons"))
 
 
 func _page_first() -> void:
@@ -100,7 +168,6 @@ func _page_first() -> void:
 
 ## The iPhone keyboard doesn't open for web text boxes, so the code is typed on letter buttons.
 func _code_page() -> void:
-	UIStyle.label(_rows, "Enter a code", 22)
 	var shown := UIStyle.label(_rows, _typed if _typed != "" else "_", 30)
 	shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_msg = UIStyle.label(_rows, "", 18, true)
@@ -142,12 +209,11 @@ func _code_page() -> void:
 func _cheat_page() -> void:
 	var top := HBoxContainer.new()
 	_rows.add_child(top)
-	var title := UIStyle.label(top, "Test menu", 22)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_msg = UIStyle.label(top, "Tap to give yourself things.", 18, true)
+	_msg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UIStyle.button(top, "Back", Vector2(120, 46), 19).pressed.connect(func() -> void:
 		_page = "settings"
 		_refresh())
-	_msg = UIStyle.label(_rows, "Tap to give yourself things.", 16, true)
 	_section("Class")
 	var classes := HBoxContainer.new()
 	classes.add_theme_constant_override("separation", 10)
@@ -157,7 +223,7 @@ func _cheat_page() -> void:
 		if def.get("sealed", false):
 			continue
 		var here := Classes.current == id
-		var b := UIStyle.button(classes, ("● " if here else "") + String(def["name"]), Vector2(170, 50), 19)
+		var b := UIStyle.button(classes, ("● " if here else "") + String(def["name"]), Vector2(164, 50), 18)
 		b.add_theme_color_override("font_color", def["color"])
 		b.pressed.connect(func() -> void:
 			_become(id)
@@ -290,12 +356,12 @@ func _section(title: String) -> void:
 
 func _grid(cheats: Array) -> void:
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 10)
 	_rows.add_child(grid)
 	for c: Array in cheats:
-		var b := UIStyle.button(grid, c[0], Vector2(250, 50), 19)
+		var b := UIStyle.button(grid, c[0], Vector2(222, 50), 17)
 		b.pressed.connect(func() -> void:
 			c[1].call()
 			if is_instance_valid(_msg):
@@ -323,14 +389,20 @@ func _next_class() -> void:
 	_become(open[(open.find(Classes.current) + 1) % open.size()])
 
 
-func _row(label: String, value: String, action: Callable) -> void:
-	var row := HBoxContainer.new()
-	_rows.add_child(row)
-	var l := UIStyle.label(row, label, 22)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIStyle.button(row, value, Vector2(160, 50)).pressed.connect(func() -> void:
-		action.call()
+func _switch(label: String, about: String, on: bool, action: Callable) -> void:
+	Widgets.toggle(Widgets.card(_rows, label, about), on).pressed.connect(func() -> void:
+		action.call(not on)
 		_refresh())
+
+
+func _choice(label: String, about: String, values: Array, names: Array, now: Variant, action: Callable) -> void:
+	Widgets.segments(Widgets.card(_rows, label, about), names, values.find(now), func(i: int) -> void:
+		action.call(values[i])
+		_refresh())
+
+
+func _open_row(label: String, about: String, value: String, action: Callable) -> void:
+	UIStyle.button(Widgets.card(_rows, label, about), value, Vector2(170, 50), 19).pressed.connect(action)
 
 
 func _close() -> void:

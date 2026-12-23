@@ -17,6 +17,9 @@ func warm(at: Vector3) -> void:
 	_keep(FireFX.flames(self, p + Vector3(0, 0.5, 0), 0.4, 8, 0.6))
 	_keep(FireFX.flames(self, p + Vector3(0.6, 0.5, 0), 0.4, 8, 0.6, true, 0.9))
 	FireFX.blast(self, p, 2.0)                     # flames, a light, the shockwave ring (frees itself)
+	FireFX.ring_wall(self, p, 1.5, 0.6)            # Cinderburst's wall, the dash's wake, the meteor's rune
+	FireFX.wake(self, p + Vector3(-1, 0, 0), p + Vector3(1, 0, 0.2), 0.1, 0.5)
+	_keep(FireFX.rune(self, p, 1.0))
 	var light := OmniLight3D.new()                 # a burning patch's steady light
 	light.light_color = Color(1.0, 0.5, 0.2)
 	light.light_energy = 1.2
@@ -82,6 +85,8 @@ func unwarm() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_nodes.clear()
+	for n in get_children():          # whatever is still burning down (a scorched patch lasts for seconds)
+		n.queue_free()
 
 
 func _keep(n: Node) -> void:

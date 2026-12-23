@@ -123,6 +123,11 @@ func set_tracker_small(value: bool) -> void:
 	_save_and_apply()
 
 
+func set_zoom(value: float) -> void:
+	zoom = value
+	_save_and_apply()
+
+
 func next_zoom() -> void:
 	var keys := ZOOMS.keys()
 	zoom = keys[(keys.find(zoom) + 1) % keys.size()]
