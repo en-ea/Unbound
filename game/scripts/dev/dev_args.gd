@@ -8,7 +8,7 @@ extends Node
 ##   --picker          open the look picker
 ##   --showcase        line up one of every tree/bush model in front of the player
 ##   --gathertest      stand by the nearest tree and chop it (checks tools, hits, drops)
-##   --fighttest       stand by a boar and fight it (prints its health and the loot)
+##   --fighttest       stand by a boar and fight it (prints its health and the loot); --sword: with a sword, a heavy blow, then a kill
 ##   --defencetest     a boar charges: parry the first, perfect-dodge the second (prints what happened)
 ##   --lab --packtest  three wolves against you swinging now and then (prints lowest health, states seen)
 ##   --telltest        a boar frozen mid-warning (glint), a heavy blow's shockwave, stamina part used (screenshots)
@@ -312,6 +312,8 @@ func _ready() -> void:
 				picker[0]._show_tab(tab))
 		elif arg == "--fighttest":
 			_fight_test = true
+			if "--sword" in args:
+				Gear.take.call_deferred("sword", Gear._tool(1, 0, {}))
 		elif arg == "--pyrotest":                     # with --lab: meteor and flame dash on three foes
 			add_child(preload("res://scripts/dev/pyro_test.gd").new())
 		elif arg.begins_with("--looktest="):         # screenshot named NPCs up close: --looktest=tomas,morrow
@@ -610,6 +612,9 @@ func _run_gather_test() -> void:
 			get_tree().quit()
 
 
+var _boar_alive := true
+
+
 func _run_fight_test() -> void:
 	var player := get_node("../Player") as Node3D
 	var boars := get_tree().get_nodes_in_group("enemy")
@@ -619,6 +624,17 @@ func _run_fight_test() -> void:
 	if _frames == 20:
 		player.global_position = boar.global_position + Vector3(0, 0.3, 1.6)
 		get_node("../CameraRig").snap()
+	if "--sword" in OS.get_cmdline_user_args():
+		if _frames == 40:
+			player.get_node("Fighter").target = boar
+			player.get_node("Fighter").heavy()
+		elif _frames == 90:
+			boar.health = 1
+		if _frames in [50, 54, 59, 108, 118, 140]:
+			print("FIGHTTEST sword, frame ", _frames, " health ", boar.health, " gap ", boar.global_position.distance_to(player.global_position), " at ", boar.global_position, " time scale ", Engine.time_scale)
+		if boar.is_alive() != _boar_alive:
+			_boar_alive = boar.is_alive()
+			print("FIGHTTEST killed at frame ", _frames, ", time scale ", Engine.time_scale)
 	if _frames > 30 and _frames % 12 == 0 and _frames < 200:
 		if boar.is_alive():
 			player.global_position = boar.global_position + Vector3(0, 0.3, 1.5)

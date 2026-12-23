@@ -15,6 +15,8 @@ const MOSS_LIGHT := Color(0.44, 0.55, 0.30)
 const MOSS_DARK := Color(0.25, 0.38, 0.24)
 
 var material: ShaderMaterial
+var height_map: ImageTexture      # the ground's heights and colours, one pixel per corner (the grass stands on them)
+var ground_map: ImageTexture
 
 
 func build(shape: WorldShape) -> void:
@@ -45,6 +47,12 @@ func build(shape: WorldShape) -> void:
 			verts[i] = Vector3(x, heights[i], z)
 			normals[i] = nrm
 			colors[i] = _ground_color(shape, x, z, heights[i], nrm.y).srgb_to_linear()
+
+	height_map = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RF, heights.to_byte_array()))
+	var paint := Image.create_empty(n, n, false, Image.FORMAT_RGBAH)     # linear, like the mesh's own
+	for i in n * n:
+		paint.set_pixel(i % n, i / n, colors[i])
+	ground_map = ImageTexture.create_from_image(paint)
 
 	var indices := PackedInt32Array()
 	for iz in n - 1:

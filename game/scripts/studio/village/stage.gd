@@ -1856,6 +1856,9 @@ func _build_blocks() -> void:
 		_blocks.append(Rect2(h["at"] - size * 0.5, size).grow(BODY_RADIUS))
 	_blocks.append(Rect2(Houses.MERCHANT_AT - Vector2(0.6, 0.6), Vector2(1.2, 1.2)).grow(BODY_RADIUS))
 	_blocks.append(WORKBENCH.grow(BODY_RADIUS))
+	for t: Array in VillageSquare.THINGS:    # the square's stalls, well and beds (world/village_square.gd)
+		var reach: float = maxf(t[3].x, t[3].z) * 0.45
+		_blocks.append(Rect2(t[1] - Vector2.ONE * reach, Vector2.ONE * reach * 2.0).grow(BODY_RADIUS))
 	if is_inside_tree():                     # the smithy's site (scaffold or built) and the butcher's rack, from their own
 		for n: Node in get_tree().get_nodes_in_group("map_building"):     # colliders (plan LIVELY-VILLAGE gap #16)
 			if n.get_script() == SITE_SCRIPT or n.get_script() == BUTCHER_SCRIPT:

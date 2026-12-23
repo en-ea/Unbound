@@ -5,7 +5,7 @@ extends Node3D
 ## Indoors it goes back to a steep fixed view.
 
 @export var target: Node3D
-@export var pitch_degrees := -20.0
+@export var pitch_degrees := -14.0
 @export var distance := 11.0
 @export var fov := 45.0
 @export var follow_speed := 5.0
@@ -25,6 +25,14 @@ const HELP_RANGE := 5.0            # enemies this close get turned into view
 const HELP_WAIT := 4.0             # seconds after you turn it yourself before it helps again
 const GROUND_CLEAR := 0.9          # keep the lens and the line of sight this far above the ground
 const TURN_EASE := 20.0            # how fast the view catches up with your drag (touches come in unevenly)
+## In a fight the view pulls back, rises over your hat, leans towards the enemy and slides round so you never hide it.
+const FIGHT_RANGE := 9.0
+const FIGHT_BACK := 1.6            # metres further back ...
+const FIGHT_SPREAD := 0.3          # ... plus this much per metre between you
+const FIGHT_TILT := -7.0           # degrees
+const FIGHT_LEAN := 0.38           # how far towards the enemy the view centres
+const FIGHT_SIDE := 24.0           # degrees the enemy is kept to the side of you
+const FIGHT_TURN := 0.55           # radians a second
 const FAR := 130.0                 # draw distance: the fog has covered the land by here
 
 @onready var camera: Camera3D = $Camera3D
@@ -34,11 +42,17 @@ var _default_view := Vector2.ZERO    # (distance, pitch) to return to
 var _shake := 0.0
 var _view_tween: Tween
 var _base_distance := 11.0
-var _outdoor_pitch := -20.0
+var _outdoor_pitch := -14.0
 var _room := Vector3.INF             # indoors: the room's centre
 var _room_pull := ROOM_PULL          # how far it leans from the room's centre towards you (more in a big room)
 var _yaw := 0.0
 var _yaw_goal := 0.0
+var _fight := 0.0                    # 0..1: framing a fight (eased)
+var _fight_gap := 0.0
+var _fight_to := Vector3.ZERO        # from you towards the enemy, eased
+var _punch := Vector3.ZERO           # a blow's jolt, springing back
+var _close := 0.0                    # metres the finisher moves in (eased)
+var _close_for := 0.0
 var _lift := 0.0                     # metres the camera is raised to clear a hill (eased)
 var _outdoor_yaw := 0.0
 var _since_turn := HELP_WAIT
@@ -156,8 +170,9 @@ func _apply_view(v: Vector2) -> void:
 
 func set_distance(d: float) -> void:
 	distance = d
-	camera.position = Basis(Vector3.RIGHT, deg_to_rad(pitch_degrees)) * Vector3(0, 0, distance)
-	camera.rotation = Vector3(deg_to_rad(pitch_degrees), 0, 0)
+	var tilt := deg_to_rad(pitch_degrees + FIGHT_TILT * _fight)
+	camera.position = Basis(Vector3.RIGHT, tilt) * Vector3(0, 0, distance + (FIGHT_BACK + FIGHT_SPREAD * _fight_gap) * _fight - _close)
+	camera.rotation = Vector3(tilt, 0, 0)
 
 
 func snap() -> void:
@@ -170,7 +185,45 @@ func shake(strength: float) -> void:
 	_shake = maxf(_shake, strength)
 
 
+## A blow lands: the view is knocked along with it and springs back.
+func punch(dir: Vector3, strength: float) -> void:
+	_punch = dir * strength
+
+
+## The last enemy falls: the view swoops in while time is slow.
+func finisher(seconds: float) -> void:
+	_close_for = seconds
+
+
+## Eases the fight framing in and out, and slides the view so the enemy isn't hidden behind you.
+func _frame_fight(delta: float) -> void:
+	var foe: Node3D = null
+	if _room == Vector3.INF and _offset == Vector3.ZERO and not Controls.locked:
+		var fighter := target.get_node_or_null("Fighter")
+		foe = fighter.nearest_enemy(FIGHT_RANGE) if fighter else null
+		if foe and not (foe.has_method("is_engaged") and foe.is_engaged()):
+			foe = null
+	_fight = move_toward(_fight, 1.0 if foe else 0.0, delta * (1.8 if foe else 0.8))
+	var to := Vector3.ZERO
+	if foe:
+		to = foe.global_position - target.global_position
+		to.y = 0.0
+	var ease_by := 1.0 - exp(-3.5 * delta)
+	_fight_gap = lerpf(_fight_gap, to.length(), ease_by)
+	_fight_to = _fight_to.lerp((to * FIGHT_LEAN).limit_length(2.6), ease_by)
+	if foe and to.length() > 0.8 and _since_turn > 1.0 and not held:
+		var off := Vector3(-sin(_yaw), 0.0, -cos(_yaw)).signed_angle_to(to, Vector3.UP)
+		var side := deg_to_rad(FIGHT_SIDE)
+		if absf(off) < side:
+			_set_yaw(_yaw - (signf(off) if off != 0.0 else 1.0) * minf(side - absf(off), FIGHT_TURN * delta))
+	var real := delta / maxf(Engine.time_scale, 0.05)
+	_punch = _punch.lerp(Vector3.ZERO, 1.0 - exp(-11.0 * real))
+	_close_for -= real
+	_close = lerpf(_close, 3.2 if _close_for > 0.0 else 0.0, 1.0 - exp(-(9.0 if _close_for > 0.0 else 3.0) * real))
+
+
 func _process(delta: float) -> void:
+	_frame_fight(delta)
 	if _shake > 0.0:
 		_shake = maxf(_shake - delta * 0.5, 0.0)
 		camera.h_offset = randf_range(-1.0, 1.0) * _shake
@@ -189,7 +242,7 @@ func _process(delta: float) -> void:
 			y = _yaw_goal
 		_apply_yaw(y)
 	if target:
-		global_position = global_position.lerp(_focus(), clampf(follow_speed * delta, 0.0, 1.0))
+		global_position = global_position.lerp(_focus() + _fight_to, clampf(follow_speed * delta, 0.0, 1.0)) + _punch * minf(delta * 12.0, 1.0)
 	if _room == Vector3.INF:
 		_clear_ground(delta)
 

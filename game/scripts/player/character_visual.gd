@@ -306,6 +306,12 @@ func show_tool(tool_name: String) -> void:
 
 
 ## The Delver's claws: three curved iron blades over the back of each hand, on a cuff with an ore stone.
+## The sword in your hand while it is out (the sword trail), or null.
+func shown_sword() -> Node3D:
+	var sword: Node3D = _tools.get("sword")
+	return sword if sword and sword.visible else null
+
+
 func set_claws(on: bool) -> void:
 	claws = on
 	for side: String in ["l", "r"]:

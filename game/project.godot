@@ -68,3 +68,10 @@ scaling_3d/scale=0.8
 [studio]
 
 people/port_enea_residents=true
+
+[shader_globals]
+
+night_glow={
+"type": "float",
+"value": 0.0
+}

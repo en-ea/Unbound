@@ -5,6 +5,16 @@ extends Control
 ## every published update.
 
 const ENTRIES := [
+	{"when": "23 Dec", "title": "The glow-up: living grass, real punch, a village square", "lines": [
+		"The world: thick grass everywhere that sways in gusts and parts as you walk, a new sky with puffy",
+		"clouds, a sun and stars, warmer sunlight, softer shadows, further views and pollen on the wind.",
+		"Fights: your sword leaves a trail, blows flash and throw sparks, enemies buckle, the third hit of a",
+		"combo lands harder, kills send the body flying, and the last kill swoops in and goes slow.",
+		"The camera pulls back in a fight and slides round so your hat never hides the enemy.",
+		"The village: a paved square with market stalls, a well, lanterns, flags, fences and smoking chimneys.",
+		"At night the windows light up and the lanterns pool light on the ground.",
+		"Too much for the phone? Settings > Lush grass turns the new grass off.",
+	]},
 	{"when": "5 Oct (later)", "title": "Cinder, tenants, waystones and the map, a fairer bow", "lines": [
 		"Cinder, the Pyromancer's companion: a little fire spirit. As a Pyromancer, cook something at a campfire",
 		"and she leaps out of the flames. She floats at your shoulder, lights the dark, and throws fire at what",

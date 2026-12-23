@@ -159,6 +159,23 @@ func _ready() -> void:
 	companion.player = player
 	companion.day_night = $WorldEnvironment
 	add_child(companion)
+	var grass := GrassField.new()
+	grass.player = player
+	grass.terrain = terrain
+	if meadow:
+		var square := VillageSquare.new()          # the paved square, its stalls, well, lamps and bunting
+		square.day_night = $WorldEnvironment
+		add_child(square)
+		square.build(shape)
+		grass.plaza = VillageSquare.PLAZA
+		terrain.material.set_shader_parameter("plaza", VillageSquare.PLAZA)
+	add_child(grass)
+	grass.build(shape)
+	var pollen := CPUParticles3D.new()
+	pollen.set_script(preload("res://scripts/world/pollen.gd"))
+	pollen.day_night = $WorldEnvironment
+	pollen.follow = player
+	add_child(pollen)
 	$Player/Sounds.shape = shape
 	var spawn := WorldShape.SPAWN
 	player.global_position = Vector3(spawn.x, shape.height_at(spawn.x, spawn.y) + 0.3, spawn.y)

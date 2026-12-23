@@ -80,7 +80,7 @@ var _shock_t := 1.0
 var _audio: AudioStreamPlayer3D
 var _hits: Array[AudioStream] = []
 var _whoosh: AudioStream = preload("res://assets/sounds/swing.wav")
-var _sparks: CPUParticles3D
+var _fx: HitFx
 
 
 func _ready() -> void:
@@ -91,26 +91,12 @@ func _ready() -> void:
 	player.add_child.call_deferred(_audio)
 	for i in 5:
 		_hits.append(load(HIT_SOUNDS % i))
-	_sparks = CPUParticles3D.new()
-	_sparks.emitting = false
-	_sparks.one_shot = true
-	_sparks.explosiveness = 1.0
-	_sparks.amount = 12
-	_sparks.lifetime = 0.35
-	_sparks.local_coords = false
-	_sparks.spread = 180.0
-	_sparks.gravity = Vector3(0, -6, 0)
-	_sparks.initial_velocity_min = 2.0
-	_sparks.initial_velocity_max = 4.5
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * 0.07
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.albedo_color = Color(2.5, 2.1, 1.3)
-	quad.material = mat
-	_sparks.mesh = quad
-	player.add_child.call_deferred(_sparks)
+	_fx = HitFx.new()
+	player.add_child.call_deferred(_fx)
+	var trail := SwordTrail.new()
+	trail.fighter = self
+	trail.visual = visual
+	player.add_child.call_deferred(trail)
 	var marker := LockMarker.new()
 	marker.fighter = self
 	player.add_child.call_deferred(marker)
@@ -129,6 +115,15 @@ func _ready() -> void:
 	_shock.top_level = true
 	_shock.visible = false
 	player.add_child.call_deferred(_shock)
+
+
+## A blade is moving through the air (the sword trail).
+func swinging() -> bool:
+	return _busy > 0.0 and visual.tool_shown == "sword"
+
+
+func swinging_heavy() -> bool:
+	return _heavy or _studio_commit > 0.0
 
 
 func is_busy() -> bool:
@@ -360,20 +355,41 @@ func _land_hit() -> void:
 		hit = [hit[0] * 2, true]           # a counter after a parry or perfect dodge, or a stunned foe
 	hit[0] = Delver.cracked_damage(t, hit[0])
 	hit = Abilities.passive_strike(t, hit, player)
+	var last := _step == 2                     # the combo's last hit lands harder
+	var dir := _flat_to(t)
 	t.take_hit(player.global_position, hit[0])
+	if last and "_push" in t:
+		t._push *= 1.9
 	if _claws() and _step == 2 and Classes.has_talent("sharp_claws"):
 		EarthFX.crack(t, Delver.CRACK_TIME)
 	_after_hit(hit[1])
 	_hit_feedback(t, hit[0], hit[1])
 	Skills.add("combat", Balance.XP_PER_SWORD_HIT)
-	_sparks.global_position = t.global_position + Vector3(0, 0.8, 0)
-	_sparks.amount = 12
-	_sparks.restart()
-	visual.hit_stop(0.06)
-	get_tree().call_group("camera_rig", "shake", 0.06)
+	var power := 1.5 if last or hit[1] else 1.0
+	_impact_fx(t, dir, power, hit[1])
+	HitFx.freeze(0.05, 0.05 * power)
+	get_tree().call_group("camera_rig", "shake", 0.07 * power)
+	get_tree().call_group("camera_rig", "punch", dir, 0.16 * power)
 	_audio.stream = _hits.pick_random()
 	_audio.pitch_scale = randf_range(0.9, 1.05)
 	_audio.play()
+
+
+func _flat_to(t: Node3D) -> Vector3:
+	var to := t.global_position - player.global_position
+	to.y = 0.0
+	return to.normalized() if to.length() > 0.05 else Vector3(sin(visual.rotation.y), 0, cos(visual.rotation.y))
+
+
+## The flash and sparks at the enemy, the enemy squashed back, or its body thrown if that finished it.
+func _impact_fx(t: Node3D, dir: Vector3, power: float, crit: bool) -> void:
+	var tall := 1.15 if t.get("visual") is CharacterVisual else 0.75
+	_fx.burst(t.global_position + Vector3(0, tall, 0) - dir * 0.25, dir, power,
+		Color(1.0, 0.62, 0.2) if crit or power >= 2.0 else Color(1.0, 0.85, 0.55))
+	if t.is_alive():
+		HitFx.jolt(t, dir, minf(power, 1.7))
+	else:
+		HitFx.launch(t, dir, power)
 
 
 ## Every blow that lands: its damage floats up (gold and bigger for a critical, with a sharp ring), and
@@ -389,8 +405,8 @@ func _hit_feedback(t: Node3D, damage: int, crit: bool) -> void:
 		var others := get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool:
 			return e != t and e.is_alive() and e.has_method("is_engaged") and e.is_engaged())
 		if others.is_empty():
-			Engine.time_scale = 0.25
-			get_tree().create_timer(0.28, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
+			HitFx.freeze(0.22, 0.5)
+			get_tree().call_group("camera_rig", "finisher", 0.5)
 
 
 func _play_once(stream: AudioStream, db: float) -> void:
@@ -434,12 +450,13 @@ func _land_heavy() -> void:
 			continue
 		var struck := Abilities.passive_strike(e, [Delver.cracked_damage(e, damage), hit[1]], player)
 		var dealt: int = struck[0]
+		var dir := _flat_to(e)
 		e.take_hit(player.global_position, dealt, Balance.HEAVY_PUSH)
 		if not hit_any:
 			_after_hit(struck[1])
 		_hit_feedback(e, dealt, struck[1])
 		hit_any = true
-		_sparks.global_position = (e as Node3D).global_position + Vector3(0, 0.8, 0)
+		_impact_fx(e, dir, 2.0, struck[1])
 	var ground := player.global_position + facing * 1.1
 	_shock.global_position = ground + Vector3(0, 0.2, 0)
 	_shock_t = 0.0
@@ -448,18 +465,16 @@ func _land_heavy() -> void:
 	player.get_node("Effects").burst(true)
 	_thud.pitch_scale = randf_range(0.55, 0.62)
 	_thud.play()
-	get_tree().call_group("camera_rig", "shake", 0.2 if hit_any else 0.1)
+	get_tree().call_group("camera_rig", "shake", 0.26 if hit_any else 0.1)
+	get_tree().call_group("camera_rig", "punch", facing, 0.5 if hit_any else 0.15)
 	if not hit_any:
 		return
 	Skills.add("combat", Balance.XP_PER_SWORD_HIT * 2)
-	_sparks.amount = 28
-	_sparks.restart()
 	_audio.stream = _hits.pick_random()
 	_audio.pitch_scale = randf_range(0.7, 0.78)
 	_audio.play()
 	# Hit-stop for everything: the world nearly stops for a moment, then carries on.
-	Engine.time_scale = 0.05
-	get_tree().create_timer(0.11, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
+	HitFx.freeze(0.05, 0.13)
 
 
 ## The Delver fights with claws (character_visual.gd shows them; no sword).

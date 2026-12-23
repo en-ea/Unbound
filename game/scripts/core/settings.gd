@@ -23,6 +23,7 @@ var sword_in_hand := false      # keep the sword drawn (otherwise it rides on yo
 var button_spots := {}          # button id -> its centre from the bottom-right corner, where the player moved it
 var button_scale := 1.0         # all touch buttons bigger or smaller
 var thumb_controls := false     # merge-fix: Hilmi's one-thumb controls (tap use, flick strike, push shove) instead of the buttons
+var lush_grass := true          # the thick grass carpet (world/grass_field.gd)
 var slide_buttons := true       # slide a thumb from one fight button onto another to press it (no lifting) # studio: C1 - on by default (his setting still switches it off)
 
 
@@ -41,6 +42,7 @@ func _ready() -> void:
 		sword_in_hand = cfg.get_value("controls", "sword_in_hand", sword_in_hand)
 		button_spots = cfg.get_value("controls", "button_spots", button_spots)
 		button_scale = cfg.get_value("controls", "button_scale", button_scale)
+		lush_grass = cfg.get_value("video", "lush_grass", lush_grass)
 		slide_buttons = cfg.get_value("controls", "slide_buttons", slide_buttons)
 		thumb_controls = cfg.get_value("controls", "thumb_controls", thumb_controls)
 	apply()
@@ -106,6 +108,11 @@ func set_thumb_controls(value: bool) -> void:
 	_save_and_apply()
 
 
+func set_lush_grass(value: bool) -> void:
+	lush_grass = value
+	_save_and_apply()
+
+
 func set_slide_buttons(value: bool) -> void:
 	slide_buttons = value
 	_save_and_apply()
@@ -136,6 +143,7 @@ func _save_and_apply() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("video", "fps_cap", fps_cap)
 	cfg.set_value("video", "show_stats", show_stats)
+	cfg.set_value("video", "lush_grass", lush_grass)
 	cfg.set_value("video", "show_map", show_map)
 	cfg.set_value("audio", "sound_on", sound_on)
 	cfg.set_value("audio", "music_on", music_on)

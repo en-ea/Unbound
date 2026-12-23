@@ -54,6 +54,7 @@ func _refresh() -> void:
 		_page_first()
 		return
 	_row("Frame rate", "%d FPS" % Settings.fps_cap, Settings.next_fps_cap)
+	_row("Lush grass", "On" if Settings.lush_grass else "Off", func() -> void: Settings.set_lush_grass(not Settings.lush_grass))
 	_row("Minimap", "On" if Settings.show_map else "Off", func() -> void: Settings.set_show_map(not Settings.show_map))
 	_row("Performance stats", "On" if Settings.show_stats else "Off", func() -> void: Settings.set_show_stats(not Settings.show_stats))
 	_row("Camera", Settings.ZOOMS.get(Settings.zoom, "Normal"), Settings.next_zoom)
